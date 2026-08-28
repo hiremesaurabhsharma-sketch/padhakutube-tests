@@ -1,160 +1,52 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Padhaku Mock - Live Test</title>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Padhaku Mock</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; user-select: none; }
-        .primary-blue { background-color: #1A73E8; }
-        .accent-orange { color: #F0A93B; }
-        .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .option-btn.selected { border-color: #1A73E8; background-color: #E3F2FD; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .fade-in { animation: fadeIn 0.4s ease-out; }
+        body { font-family: sans-serif; background: #f3f4f6; }
+        .option-card.selected { border-color: #1a73e8; background: #e3f2fd; }
     </style>
 </head>
-<body class="text-gray-800">
-    <header class="primary-blue text-white p-4 shadow-lg sticky top-0 z-50">
-        <div class="max-w-6xl mx-auto flex justify-between items-center">
-            <span class="text-2xl font-black italic tracking-tighter">Padhaku<span class="accent-orange">Mock</span></span>
-            <div id="test-title" class="hidden md:block font-bold text-sm uppercase tracking-widest opacity-80">Loading Test...</div>
-            <div class="bg-black/20 px-4 py-1 rounded-full text-sm font-mono border border-white/20">
-                <i class="far fa-clock mr-2"></i><span id="timer-display">00:00</span>
-            </div>
+<body class="p-4">
+    <div class="max-w-2xl mx-auto bg-white p-6 rounded-xl shadow-lg mt-10">
+        <h1 id="title" class="text-2xl font-bold text-blue-600 mb-4">Loading...</h1>
+        <div id="q-box" class="mb-6">
+            <p id="q-text" class="text-lg mb-4">Connecting to GitHub...</p>
+            <div id="opts" class="space-y-2"></div>
         </div>
-    </header>
-
-    <main class="max-w-4xl mx-auto p-4 md:p-8 min-h-[70vh]">
-        <div id="question-card" class="card p-6 md:p-10 mb-6 border-l-8 border-[#1A73E8] fade-in">
-            <div class="flex justify-between items-center mb-6">
-                <span id="q-number" class="bg-blue-100 text-blue-700 px-3 py-1 rounded-md text-xs font-bold uppercase">Question</span>
-                <span class="text-xs text-gray-400">Section: General Awareness</span>
-            </div>
-            <h2 id="q-text" class="text-xl md:text-2xl font-medium leading-relaxed mb-8 whitespace-pre-line">Loading questions from GitHub...</h2>
-
-            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Options injected here -->
-            </div>
-        </div>
-
-        <div id="nav-container" class="flex justify-between items-center bg-white p-4 rounded-xl shadow-inner md:bg-transparent md:p-0 opacity-0 transition-opacity duration-500">
-            <button id="btn-prev" onclick="prevQuestion()" class="px-6 py-2 text-gray-400 font-bold hover:text-blue-600 transition disabled:opacity-30" disabled>PREVIOUS</button>
-            <div class="flex gap-2">
-                <button id="btn-next" onclick="nextQuestion()" class="px-10 py-3 primary-blue text-white font-bold rounded-lg shadow-lg hover:brightness-110 transition">SAVE & NEXT</button>
-                <button id="btn-submit" onclick="showResult()" class="px-10 py-3 bg-green-600 text-white font-bold rounded-lg shadow-lg hover:bg-green-700 transition hidden">SUBMIT TEST</button>
-            </div>
-        </div>
-    </main>
-
-    <div id="result-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center hidden p-4">
-        <div class="bg-white rounded-3xl p-10 max-w-sm w-full text-center shadow-2xl">
-            <div class="text-6xl mb-4">🏆</div>
-            <h2 class="text-2xl font-bold mb-2">Test Completed!</h2>
-            <p class="text-gray-500 mb-6" id="score-text">Calculating score...</p>
-            <button onclick="location.reload()" class="w-full py-4 primary-blue text-white font-bold rounded-xl shadow-lg">RESTART TEST</button>
+        <div class="flex justify-between">
+            <button onclick="change(-1)" class="px-4 py-2 bg-gray-200 rounded">Prev</button>
+            <button onclick="change(1)" class="px-4 py-2 bg-blue-600 text-white rounded">Next</button>
         </div>
     </div>
-
     <script>
-        let questions = [];
-        let currentIndex = 0;
-        let answers = {};
-        let timeLeft = 0;
-        let timerInterval;
-
-        async function init() {
-            // Using a cache-busting timestamp to force GitHub to give latest data
-            const timestamp = new Date().getTime();
-            const url = https://raw.githubusercontent.com/hiremesaurabhsharma-sketch/padhakutube-tests/main/exams/ssc_cgl_m1.json?t=;
-            
-            try {
-                const response = await fetch(url);
-                if (!response.ok) throw new Error("File not found");
-                const data = await response.json();
-                
-                questions = data.questions;
-                timeLeft = data.durationMinutes * 60;
-                document.getElementById('test-title').innerText = data.title;
-                document.getElementById('nav-container').style.opacity = "1";
-                
-                showQuestion(0);
-                startTimer();
-            } catch (e) {
-                console.error(e);
-                document.getElementById('q-text').innerHTML = <span class="text-red-500 font-bold">Error: Connection to GitHub failed.</span><br><br>Wait 1 minute and refresh the page. The data is still being processed by GitHub.;
-            }
+        let qs = [], cur = 0, ans = {};
+        async function load() {
+            const url = 'https://raw.githubusercontent.com/hiremesaurabhsharma-sketch/padhakutube-tests/main/exams/ssc_cgl_m1.json?v=' + Date.now();
+            const r = await fetch(url);
+            const d = await r.json();
+            qs = d.questions;
+            document.getElementById('title').innerText = d.title;
+            render();
         }
-
-        function showQuestion(index) {
-            currentIndex = index;
-            const q = questions[index];
-            document.getElementById('q-number').innerText = Question ;
-            document.getElementById('q-text').innerText = q.text;
-
-            const container = document.getElementById('options-container');
-            container.innerHTML = '';
-            
-            q.options.forEach((opt, i) => {
-                const isSelected = answers[currentIndex] === i;
-                const btn = document.createElement('button');
-                btn.className = option-btn p-4 border-2 rounded-xl text-left transition-all font-medium flex justify-between items-center group ;
-                btn.onclick = () => selectOption(i);
-                btn.innerHTML = <span>. </span>;
-                if(isSelected) btn.innerHTML += <i class="fas fa-check-circle text-blue-500"></i>;
-                container.appendChild(btn);
+        function render() {
+            const q = qs[cur];
+            document.getElementById('q-text').innerText = (cur+1) + '. ' + q.text;
+            const box = document.getElementById('opts');
+            box.innerHTML = '';
+            q.options.forEach((o, i) => {
+                const b = document.createElement('div');
+                b.className = 'p-3 border rounded cursor-pointer option-card' + (ans[cur]===i ? ' selected' : '');
+                b.innerText = String.fromCharCode(65+i) + '. ' + o;
+                b.onclick = () => { ans[cur]=i; render(); };
+                box.appendChild(b);
             });
-
-            document.getElementById('btn-prev').disabled = index === 0;
-            if (index === questions.length - 1) {
-                document.getElementById('btn-next').classList.add('hidden');
-                document.getElementById('btn-submit').classList.remove('hidden');
-            } else {
-                document.getElementById('btn-next').classList.remove('hidden');
-                document.getElementById('btn-submit').classList.add('hidden');
-            }
         }
-
-        function selectOption(i) {
-            answers[currentIndex] = i;
-            showQuestion(currentIndex);
-        }
-
-        function nextQuestion() {
-            if (currentIndex < questions.length - 1) showQuestion(currentIndex + 1);
-        }
-
-        function prevQuestion() {
-            if (currentIndex > 0) showQuestion(currentIndex - 1);
-        }
-
-        function startTimer() {
-            if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                timeLeft--;
-                const mins = Math.floor(timeLeft / 60);
-                const secs = timeLeft % 60;
-                document.getElementById('timer-display').innerText = ${String(mins).padStart(2, '0')}:;
-                if (timeLeft <= 0) {
-                    clearInterval(timerInterval);
-                    showResult();
-                }
-            }, 1000);
-        }
-
-        function showResult() {
-            clearInterval(timerInterval);
-            let score = 0;
-            questions.forEach((q, i) => {
-                if (answers[i] === q.correctAnswerIndex) score++;
-            });
-            document.getElementById('score-text').innerText = You scored  out of ;
-            document.getElementById('result-overlay').classList.remove('hidden');
-        }
-
-        init();
+        function change(n) { cur = Math.max(0, Math.min(qs.length-1, cur+n)); render(); }
+        load();
     </script>
 </body>
 </html>
